@@ -342,6 +342,20 @@ def strip_preamble(md, chunk):
     return md
 
 
+_CURRENCY = re.compile(r"(?<![\\$])\$(?=\d[\d,.]*(?:\s?(?:[KMBk]|million|billion|thousand|USD|萬|億|千|元|美元))?(?:\s+[A-Za-z\u4e00-\u9fff]|[\u3000-\u303f\uff00-\uffef,.;:)!?|]|\s*$|\s*\|))", re.M)
+
+
+def escape_currency(md):
+    """「$2M 獎金」這種金額的 $ 沒跳脫：Obsidian 會把它當成公式開頭，整段跑版，以前也因此整節重寫（12/01 L13 兩次）。
+    只動 $ 個數不成對的段落，而且只動「$ 後面是數字、同一行 40 字內沒有收尾 $」的那種。"""
+    paras = re.split(r"(\n\s*\n)", md)
+    for i, para in enumerate(paras):
+        body = re.sub(r"\$\$.*?\$\$", "", para, flags=re.S).replace(r"\\$", "")
+        if body.count("$") % 2:
+            paras[i] = _CURRENCY.sub(r"\\$", para)
+    return "".join(paras)
+
+
 def check_section(md, ctx, chunk):
     """回傳問題清單（空 = 通過）。"""
     probs = []
@@ -540,7 +554,7 @@ def write_note_sections(ctx, chunks, cfg, work_dir: Path, progress, status, forc
         label = f"第 {chunk['index']}/{chunk['total']} 節（p{chunk['start']}–p{chunk['end']}）"
         progress(f"[筆記] 開始寫{label}")
         md, info = _call_with_quota_wait(chunk_blocks(ctx, chunk), system, cfg, progress, status, label)
-        md = strip_preamble(md, chunk)
+        md = escape_currency(strip_preamble(md, chunk))
         usage["calls"] += 1
         usage["cost_usd"] += info.get("cost_usd") or 0
         usage["models"].add(info.get("model"))
@@ -549,7 +563,7 @@ def write_note_sections(ctx, chunks, cfg, work_dir: Path, progress, status, forc
             progress(f"[檢查] {label} 沒通過：{'；'.join(p[:60] for p in probs)} → 重寫一次")
             retry = dict(chunk, retry_reason="\n".join(f"- {p}" for p in probs))
             md2, info2 = _call_with_quota_wait(chunk_blocks(ctx, retry), system, cfg, progress, status, label + "（重寫）")
-            md2 = strip_preamble(md2, chunk)
+            md2 = escape_currency(strip_preamble(md2, chunk))
             usage["calls"] += 1
             usage["cost_usd"] += info2.get("cost_usd") or 0
             probs2 = check_section(md2, ctx, chunk)

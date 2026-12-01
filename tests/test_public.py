@@ -81,6 +81,9 @@ dg = nw.sections_digest(md, limit=10**9)
 check("digest keeps headings and display math, drops embeds", ("### p2 Next" in dg, "\\tan" in dg, "![[" in dg), (True, True, False))
 check("digest is much smaller", len(dg) < len(md) * 0.8, True)
 
+check("price $ escaped so the paragraph is not one broken formula", nw.escape_currency("| prize $2M | teams |"), "| prize \\$2M | teams |")
+check("real math untouched", nw.escape_currency("odd $x^2$ and $y$"), "odd $x^2$ and $y$")
+check("money next to math", nw.latex_problems(nw.escape_currency("prize $1 million, speed $v=2$ m/s")), [])
 # ---- LLM backend layer ----
 check("old config engine=claude -> claude-cli", llm.provider_of({"engine": "claude"}), "claude-cli")
 check("anthropic alias", llm.model_of({"provider": "anthropic", "model": "sonnet"}), "claude-sonnet-5-5")

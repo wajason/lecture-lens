@@ -81,7 +81,9 @@ def video_session_ok(d):
     ents = d.get("entries") or []
     total = sum(v.get("duration") or 0 for v in d.get("videos") or [])
     spoken = sum(e.get("dur") or 0 for e in ents)
-    return len(ents) >= 100 and (not total or spoken >= 0.25 * total)
+    # 12/01 L13：影像下載逾時，舊版照樣寫出「0 張畫面」的 session → 只能用文字對投影片。有錄影就一定要有畫面。
+    frames_ok = not d.get("videos") or len(d.get("frames") or []) >= 20
+    return len(ents) >= 100 and (not total or spoken >= 0.25 * total) and frames_ok
 
 
 def load_sessions(day: date, profile_key: str, extra_md=None, source="live", lecture_no=None):
