@@ -34,6 +34,19 @@ A note page looks like this (one slide, illustrative):
 **[Worked example]**: L(θ) = θ², η = 0.1 → θ shrinks by 0.8x per step; η = 1.1 → it grows by 1.2x and diverges
 ```
 
+## Not just lectures
+
+Each kind of content gets its own vocabulary, translation style and note template (a "context" in `profiles.json`):
+
+| Context | For example | What changes |
+|---|---|---|
+| Keynote / product launch | NVIDIA GTC, Apple events, Computex | product names, model numbers and specs kept verbatim; notes list products, specs, prices, dates |
+| News / official remarks | press conferences, central-bank briefings, political speeches | formal register; names, institutions and figures exact; notes list key statements, numbers, quotes |
+| Lecture / conference talk | university courses, seminar talks with published slides | full slide-by-slide notes (below) |
+| Ceremony, livestream, general | award shows, Twitch / YouTube Live, podcasts | natural or casual register |
+
+Live captions and the per-context summary work for all of them today. The slide-by-slide notes need the slide PDF; a mode that uses the video's own keyframes as the "slides" (for keynotes and talks without a PDF) is next on the roadmap.
+
 ## What is different about it
 
 Most lecture tools transcribe audio and summarize the transcript. That loses the thing a lecture is organized around: the slides. LectureLens is built around the slide deck.
