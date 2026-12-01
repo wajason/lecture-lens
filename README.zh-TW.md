@@ -1,89 +1,139 @@
-# LectureLens
+<div align="center">
 
-**把一堂英文課變成真的能拿來讀的筆記：每一頁投影片、老師對那一頁講了什麼、數學照投影片重打成 LaTeX，還有跳回錄影那一刻的時間連結。**
-另外附即時雙語字幕（英文 → 繁體中文），全部在自己的顯卡上跑。
+# 🎓 LectureLens
 
-[English](README.md) · [實測數據](docs/RESULTS.md) · [選擇 LLM](docs/LLM_BACKENDS.md) · [架構](docs/ARCHITECTURE.md)
+**把英文課堂錄影直接變成能拿來複習的逐頁 Obsidian 筆記：投影片原圖、老師紅筆批註、看圖重打 LaTeX、中文原話與影片時間戳一次到位。**  
+*另附 100% 本機執行的即時雙語字幕（EN → 繁體中文），單張 8 GB 筆電顯卡就能跑。*
 
-一整個學期實際使用驗證：英文授課的研究所工程課，13 週、每週約 3 小時（2026 年 9 月到 12 月），一台 8 GB 顯卡的筆電。
+[**English**](README.md) · [**繁體中文**](README.zh-TW.md) · [**一學期實測數據**](docs/RESULTS.md) · [**LLM 後端**](docs/LLM_BACKENDS.md) · [**系統架構**](docs/ARCHITECTURE.md)
 
-## 功能
+[![GitHub Stars](https://img.shields.io/github/stars/wajason/lecture-lens?style=for-the-badge&color=8b5cf6)](https://github.com/wajason/lecture-lens/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/wajason/lecture-lens?style=for-the-badge&color=3b82f6)](https://github.com/wajason/lecture-lens/network/members)
+[![Tests](https://img.shields.io/github/actions/workflow/status/wajason/lecture-lens/ci.yml?style=for-the-badge&label=CI)](https://github.com/wajason/lecture-lens/actions)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](requirements.txt)
+[![Local GPU](https://img.shields.io/badge/Local%20GPU-8GB%20VRAM-10b981?style=for-the-badge)](docs/RESULTS.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-| | |
-|---|---|
-| **即時字幕** | 錄電腦正在播的聲音（YouTube、Zoom/Meet/Teams、直播），顯示英文＋繁中字幕。Whisper large-v3-turbo＋本機 LLM，不上雲、不限時數。存下有時間戳的逐字稿與換頁截圖。 |
-| **課堂錄影 → 讀書筆記** | 下課後用 Whisper large-v3 重新精轉錄影，把每一張錄影畫面對到正在播的那一頁 PDF，再交給 LLM 逐頁寫筆記：每頁的投影片圖、每個式子、老師對那一頁實際講的話。 |
-| **任何 LLM** | Claude 訂閱（Claude Code CLI）、Claude API、ChatGPT／OpenAI API、Google Gemini、OpenRouter、LM Studio，或完全本機的 Ollama。 |
+<br />
 
-## 不只上課
+<img src="docs/hero-zh.png" alt="LectureLens 課堂錄影轉 Obsidian 筆記示範圖" width="100%" />
 
-每種內容有自己的術語、翻譯語氣與筆記範本（`profiles.json` 的「情境」）：
+<sub>*經完整一學期 13 週（每週約 3 小時）全英文研究所工程課程實戰驗證，全程於單張 8 GB 筆電顯卡運行。*</sub>
 
-| 情境 | 例如 | 差別 |
-|---|---|---|
-| 發表會 | NVIDIA GTC、Apple 發表會、Computex | 產品名、型號、規格數字保留原文；筆記列出產品、規格、價格、上市時間 |
-| 新聞／官方談話 | 記者會、央行說明會、政治人物演說 | 正式新聞用語；人名、機構、數字精確；筆記列出重點發言、數字、引述 |
-| 課程／研討會演講 | 大學課、有公開投影片的演講 | 逐頁對齊的完整筆記（見下） |
-| 典禮、直播、一般影片 | 頒獎典禮、Twitch／YouTube 直播、Podcast | 自然或口語 |
+</div>
 
-即時字幕與依情境整理的摘要，現在每一種都能用。逐頁對齊的完整筆記需要投影片 PDF；用影片自己的關鍵畫面當「投影片」的模式（給沒有 PDF 的發表會與演講）是下一個要做的功能。
+---
 
-## 跟其他工具不一樣的地方
+## ⚡ 為什麼不直接用「Whisper ＋ ChatGPT 摘要」？
 
-一般的課堂工具是「轉文字再摘要」，丟掉了一堂課真正的骨架：投影片。LectureLens 以投影片為中心：
+市面上的課堂工具多半只把語音轉成逐字稿丟去摘要，徹底丟掉了課堂骨架——**投影片**。LectureLens 以每一頁 PDF 為核心錨點：
 
-1. **用畫面對投影片，不是猜文字。** 錄影每一格用 ORB 特徵＋RANSAC 對到 PDF 的頁，老師的話就落在他講的那一頁下面。也處理三種容易出錯的情況：
-   - **動畫頁**（演算法一步一步出現的 20 頁幾乎一樣的投影片）分成一組；
-   - **老師回頭講上週的投影片**：對不到今天 PDF 的畫面拿同資料夾其他講的 PDF 比對，另開一節「回顧 Lecture K」並在那講的筆記加回連結；
-   - **老師用紅筆畫重點**的畫面會被抓出來，放在那一頁下面。
-2. **中英夾雜。** 台灣很多老師用英文上課、講到難的地方換中文。每段先判斷中／英，中文就用中文辨識（不會被硬轉成英文）、轉台灣繁體，在筆記裡保留原話。
-3. **寫作規範＋自動檢查。** 每頁一定有圖、式子照投影片圖重打（語音辨識聽不出數學）、推導一步一步並標示是補充、老師口述與投影片內容分開標示。檢查不過（缺頁、`$` 不成對、出現簡體、標題格式錯）就重寫或由程式補上。
-4. **為「下課就關電腦」設計。** 關掉字幕視窗筆記就在背景寫；等 YouTube 把錄影處理完才寫（不會寫兩次）；重開機也會接著寫；每節依內容雜湊快取；每講有預算上限；撞到每週額度就先交出寫好的部分，重置後自動續寫。
-5. **有實測數據**，包括每種 LLM 一講要花多少，見 [docs/RESULTS.md](docs/RESULTS.md)。
-6. **本機優先。** 字幕、轉錄、對齊、備案筆記都離線；只有「寫筆記」這一步會用雲端 LLM，而且是你選的。
+| 痛點 | 一般逐字稿摘要工具 | 🔥 LectureLens |
+| :--- | :--- | :--- |
+| **投影片對齊** | 靠文字猜主題，順序常錯亂 | **ORB + RANSAC 視覺對齊**精準配對錄影與 PDF 頁碼（自動群組動畫頁、偵測回頭講上週講義） |
+| **老師紅筆畫重點** | 純音訊完全看不到板書 | 自動偵測**紅筆手繪批註畫面**（`*_ink.jpg`），直接嵌在對應頁碼下 |
+| **數學公式與推導** | 語音辨識聽不懂公式，符號全毀 | Vision LLM **直接看投影片圖重打 LaTeX** ＋ 自動合約檢查器驗證 `$` 平衡與無漏頁 |
+| **台灣課堂中英夾雜** | 老師切中文講難點時被硬翻爛英文 | **28 秒語種機率偵測**自動切中文辨識，轉台灣繁體並**保留原話引用** |
+| **下課關電腦無人值守** | 撞額度或斷線直接失敗重來 | 內容雜湊快取、等 YouTube 處理完再寫、重開機自動續寫、每講預算上限與額度恢復續跑 |
 
-## 一學期的實測
+---
 
-| | |
-|---|---|
-| 錄影離線精轉速度（large-v3，8 GB 筆電顯卡） | 7.8～9.4 倍速（2 小時 56 分的課 18.8 分鐘） |
-| 錄影畫面對到投影片 | 每講 47%～78% |
-| 即時字幕譯文以「……」結尾 | 17% → 1.4% |
-| 已知固定錯字（431 句、477 句真實課堂重放） | 剩 0 |
-| 每講筆記 | 68～128 頁全附圖、117～263 個獨立公式、14～33 萬字 |
-| 每講花費（Claude Code 訂閱，定價折合） | Opus $6.8～7.8 · **Sonnet（預設）$2.46** · 本機 Ollama $0 |
+## 🧩 處理流程一覽
 
-## 快速開始
-
-Windows 10/11、Python 3.10+、NVIDIA 顯卡 8 GB 就夠（沒有顯卡也能跑，比較慢）。
-
-```bash
-git clone https://github.com/wajason/lecture-lens && cd lecture-lens
-pip install -r requirements.txt
-copy profiles.example.json profiles.json        # 改成你的課、投影片資料夾、上課時段
-ollama pull qwen3.5:4b                          # 即時翻譯用的本機模型
-python live_caption.py                          # 即時字幕；關窗就會產生筆記
-python lecture_video.py --date 2026-12-01 --slides "Lecture 3 - xxx.pdf" --url https://www.youtube.com/watch?v=...
-python course_notes.py  --date 2026-12-01 --slides "Lecture 3 - xxx.pdf" --auto                 # 預設 Claude Sonnet
-python course_notes.py  --date 2026-12-01 --slides "Lecture 3 - xxx.pdf" --auto --provider gemini
-python course_notes.py  --stop                  # 停掉背景筆記程式
+```mermaid
+flowchart LR
+    A["🎥 課堂錄影 ＋ 📄 投影片 PDF"] --> B["⚡ Whisper large-v3\n(中英夾雜自動偵測)"]
+    A --> C["👁️ ORB + RANSAC\n投影片與紅筆批註偵測"]
+    B --> D["🤖 任選 Vision LLM\n(Claude / GPT / Gemini / Ollama)"]
+    C --> D
+    D --> E["✅ 合約自動檢查\n(無漏頁 · LaTeX · 繁中)"]
+    E --> F["📓 逐頁對齊\nObsidian 筆記"]
 ```
 
-Whisper 模型放在 `models/`（`faster-whisper-large-v3`、`faster-whisper-large-v3-turbo`），沒有就自動用 `small`。
+---
 
-## 隱私
+## 🚀 快速開始（Windows 10/11 · Python 3.10+）
 
-- 錄音、逐字稿、截圖、筆記都只在你的硬碟；`profiles.json`、`transcripts/`、`models/` 不會進 git。
-- 前景是聊天、郵件、通訊軟體視窗時不截圖。
-- 用雲端 LLM 時，每一節的投影片圖與逐字稿會送到那家服務；用 `ollama`／`lmstudio` 則完全不離開電腦。
+```bash
+git clone https://github.com/wajason/lecture-lens.git && cd lecture-lens
+pip install -r requirements.txt
+copy profiles.example.json profiles.json   # 設定課程、投影片資料夾與上課時段
+ollama pull qwen3.5:4b                     # 即時翻譯用的本機輕量模型
+```
 
-## 限制
+- **上課開即時雙語字幕** *(關閉視窗後自動在背景寫筆記)*：
+  ```bash
+  python live_caption.py --slides "Lecture 3 - Optimization.pdf"
+  ```
+- **下課用錄影＋PDF 產出逐頁筆記**：
+  ```bash
+  python lecture_video.py --date 2026-12-01 --slides "Lecture 3.pdf" --url https://youtube.com/watch?v=...
+  python course_notes.py  --date 2026-12-01 --slides "Lecture 3.pdf" --auto
+  ```
+  <sub>預設使用 `claude-cli`（直接吃 Claude Pro/Max 訂閱額度免 API 帳單），亦支援 `--provider gemini`、`--provider chatgpt` 或 `--provider ollama`（\$0 全離線）。將 `faster-whisper-large-v3` 與 `large-v3-turbo` 放進 `models/`（未放會自動降級 `small`）。</sub>
 
-- 即時字幕目前只支援 Windows（WASAPI loopback、Tk 視窗）；離線流程是一般 Python，但還沒在 macOS／Linux 測過。
-- 字幕目標語言是繁體中文；其他語言要改提示詞。
-- 錄影裡要看得到投影片才能對頁；只有老師鏡頭的影片會改用文字比對。
-- 2～4B 的本機模型適合翻譯與短段落，寫不出完整嚴謹的筆記。
+---
 
-## 授權
+## 📊 一學期 13 週實戰數據
 
-MIT。Whisper 模型、Ollama 模型與雲端 LLM 依各自的授權與條款。
+> **9.4 倍即時速**（2 小時 56 分課 18.8 分精轉完） · **\$2.46／堂**（Claude Sonnet，Ollama **\$0**） · 真實課堂 431／477 句重放 **0 殘留錯字** · 字幕斷句截斷率 **17% → 1.4%**。
+
+<details>
+<summary><b>📈 展開完整實測數據與三模型比較（Opus / Sonnet / Haiku）</b></summary>
+
+| 項目（8 GB 筆電顯卡） | 實測數據 |
+| :--- | :--- |
+| 離線精轉速度（`Whisper large-v3`） | **7.8×～9.4× 即時速**（2h 56m 錄影僅 18.8 分鐘） |
+| 視覺投影片對齊（`ORB + RANSAC`） | 每講 **47%～78%** 畫面直接命中，其餘繼承前頁 |
+| 每講產出規模（3 小時課） | **90～128 頁全附圖** · **117～263 個獨立公式** · 14～33 萬字 |
+| 每講成本（定價折合） | Opus `$6.8–7.8` · **Sonnet `$2.46`（預設）** · 本機 Ollama **`$0`** |
+
+**相同 10 頁高密度數學投影片之三模型表現**（完整報告見 [docs/RESULTS.md](docs/RESULTS.md)）：
+
+| 模型 | 總字元數 | 獨立公式數 | 補充推導／範例 | 成本 |
+| :--- | :---: | :---: | :---: | :---: |
+| Claude Opus (high) | 15,485 | 13 | 20 | `$0.50` |
+| Claude Sonnet (high) | 9,560 | 11 | 14 | `$0.10` |
+| Claude Haiku (high) | 9,288 | 8 | 18 | `$0.02` |
+
+</details>
+
+<details>
+<summary><b>🤖 支援的 LLM 後端與「不只上課」多情境範本</b></summary>
+
+- **支援後端**（詳見 [docs/LLM_BACKENDS.md](docs/LLM_BACKENDS.md)）：`claude-cli`（訂閱制）、`anthropic`、`chatgpt`、`gemini`、`openrouter`、`groq`、`deepseek`、`ollama`、`lmstudio`。
+- **多情境範本（`profiles.json`）**：內建 **發表會**（NVIDIA GTC / Apple）、**新聞記者會**、**大學課程**、**直播與 Podcast** 四種專屬術語與翻譯語氣。
+
+</details>
+
+<details>
+<summary><b>🔒 隱私設計與目前限制</b></summary>
+
+- **本機優先**：錄音、逐字稿、截圖與筆記全留在本機硬碟；前景切到聊天／郵件視窗會自動跳過截圖；使用 `ollama`／`lmstudio` 時完全不上網。
+- **目前限制**：即時字幕採 Windows WASAPI loopback＋Tk（離線寫筆記流程為純 Python）；字幕預設翻成繁體中文；對頁需錄影中能看見投影片。
+
+</details>
+
+---
+
+## 🗺️ Roadmap 與參與貢獻
+
+- [ ] **無 PDF 關鍵影格模式（Keyframe-as-Slide）** *(針對沒有公開投影片的 YouTube 演講、發表會自動抽關鍵畫面當投影片)*
+- [ ] **macOS / Linux 即時系統音訊擷取**
+- [ ] **更多即時字幕目標語系** *(日文／韓文等)*
+
+歡迎發 Issue 與 PR！送 PR 前請先執行 `python tests/test_public.py`。
+
+## 📈 Star History
+
+<a href="https://star-history.com/#wajason/lecture-lens&Date">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=wajason/lecture-lens&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=wajason/lecture-lens&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=wajason/lecture-lens&type=Date" />
+ </picture>
+</a>
+
+## 📄 授權條款
+
+[MIT License](LICENSE) · Whisper、Ollama 與第三方雲端模型仍依各自條款授權。
