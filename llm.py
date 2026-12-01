@@ -26,7 +26,7 @@ PRESETS = {
     "chatgpt": {"base_url": "https://api.openai.com/v1", "key_env": "OPENAI_API_KEY", "model": "gpt-5-mini"},
     "openai": {"base_url": "https://api.openai.com/v1", "key_env": "OPENAI_API_KEY", "model": "gpt-5-mini"},
     "gemini": {"base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "key_env": "GEMINI_API_KEY",
-               "model": "gemini-2.5-flash"},
+               "model": "gemini-3.5-flash-lite"},
     "openrouter": {"base_url": "https://openrouter.ai/api/v1", "key_env": "OPENROUTER_API_KEY", "model": ""},
     "lmstudio": {"base_url": "http://127.0.0.1:1234/v1", "key_env": "", "model": ""},
     "deepseek": {"base_url": "https://api.deepseek.com/v1", "key_env": "DEEPSEEK_API_KEY", "model": "deepseek-chat",
@@ -127,7 +127,7 @@ def _post_json(url, body, headers, timeout):
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", "replace")[:500]
         retry = e.headers.get("retry-after")
-        raise LLMError(f"HTTP {e.code}: {detail}", quota=e.code == 429,
+        raise LLMError(f"HTTP {e.code}: {detail}", quota=e.code in (429, 503, 529),
                        retry_at=time.time() + float(retry) if retry and retry.isdigit() else None)
     except (urllib.error.URLError, TimeoutError) as e:
         raise LLMError(f"{type(e).__name__}: {e}")

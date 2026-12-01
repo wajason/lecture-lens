@@ -3,7 +3,7 @@
 # 🎓 LectureLens
 
 **把英文課堂錄影直接變成能拿來複習的逐頁 Obsidian 筆記：投影片原圖、老師紅筆批註、看圖重打 LaTeX、中文原話與影片時間戳一次到位。**  
-*另附 100% 本機執行的即時雙語字幕（EN → 繁體中文），單張 8 GB 筆電顯卡就能跑。*
+*另附 100% 本機執行的即時雙語字幕（EN → 繁體中文）——不只學生上課，任何人開視訊會議（Zoom/Meet/Teams）、看發表會、追直播或日常看外語影片都能用，單張 8 GB 顯卡就能跑。*
 
 [**English**](README.md) · [**繁體中文**](README.zh-TW.md) · [**一學期實測數據**](docs/RESULTS.md) · [**LLM 後端**](docs/LLM_BACKENDS.md) · [**系統架構**](docs/ARCHITECTURE.md)
 
@@ -68,7 +68,7 @@ ollama pull qwen3.5:4b                     # 即時翻譯用的本機輕量模�
   python lecture_video.py --date 2026-12-01 --slides "Lecture 3.pdf" --url https://youtube.com/watch?v=...
   python course_notes.py  --date 2026-12-01 --slides "Lecture 3.pdf" --auto
   ```
-  <sub>預設使用 `claude-cli`（直接吃 Claude Pro/Max 訂閱額度免 API 帳單），亦支援 `--provider ollama`、`--provider gemini`／`chatgpt`（後兩者與本機實測過的 OpenAI 相容路徑同一套程式，但尚未實際打過它們的伺服器，見 [LLM 後端](docs/LLM_BACKENDS.md)）（\$0 全離線）。將 `faster-whisper-large-v3` 與 `large-v3-turbo` 放進 `models/`（未放會自動降級 `small`）。</sub>
+  <sub>預設使用 `claude-cli`（直接吃 Claude Pro/Max 訂閱額度免 API 帳單），亦支援 `--provider ollama`（\$0 全離線）、`--provider gemini`（已實際對 Google AI Studio 完成文字與投影片看圖實測），以及 `--provider chatgpt`（共用已驗證的 OpenAI 相容路徑，尚未實際打過 OpenAI 伺服器，詳見 [LLM 後端](docs/LLM_BACKENDS.md)）。將 `faster-whisper-large-v3` 與 `large-v3-turbo` 放進 `models/`（未放會自動降級 `small`）。</sub>
 
 **用自己錄的影片**（不是 YouTube）：`python lecture_video.py --date 2026-12-01 --slides "Lecture 3.pdf" --file lecture3.mp4`
 

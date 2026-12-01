@@ -3,7 +3,7 @@
 # 🎓 LectureLens
 
 **Turn English lectures into slide-by-slide Obsidian study notes — with instructor explanations, red-ink annotations, re-typed LaTeX, and video timestamps.**  
-*Plus 100% local real-time bilingual captions (EN → 繁體中文) on a single 8 GB laptop GPU.*
+*Plus 100% local real-time bilingual captions (EN → 繁體中文) for classes, remote meetings (Zoom/Meet/Teams), keynotes, livestreams, and everyday foreign-language videos — on one 8 GB GPU.*
 
 [**English**](README.md) · [**繁體中文**](README.zh-TW.md) · [**Field Results**](docs/RESULTS.md) · [**LLM Backends**](docs/LLM_BACKENDS.md) · [**Architecture**](docs/ARCHITECTURE.md)
 
@@ -68,7 +68,7 @@ ollama pull qwen3.5:4b                     # local model for real-time captions
   python lecture_video.py --date 2026-12-01 --slides "Lecture 3.pdf" --url https://youtube.com/watch?v=...
   python course_notes.py  --date 2026-12-01 --slides "Lecture 3.pdf" --auto
   ```
-  <sub>Works with `claude-cli` (default, uses Claude subscription with no API bill), `--provider ollama` ($0 fully offline), or `--provider gemini` / `chatgpt` (same OpenAI-compatible code path, verified locally; not yet run against those hosted servers, see [LLM Backends](docs/LLM_BACKENDS.md)). Place `faster-whisper-large-v3` & `large-v3-turbo` in `models/` (falls back to `small` automatically).</sub>
+  <sub>Works with `claude-cli` (default, uses Claude subscription with no API bill), `--provider ollama` ($0 fully offline), `--provider gemini` (live-tested against Google AI Studio for text & slide images), or `--provider chatgpt` (shares the verified OpenAI-compatible path; not yet run against OpenAI's hosted server, see [LLM Backends](docs/LLM_BACKENDS.md)). Place `faster-whisper-large-v3` & `large-v3-turbo` in `models/` (falls back to `small` automatically).</sub>
 
 **Your own recording** instead of YouTube: `python lecture_video.py --date 2026-12-01 --slides "Lecture 3.pdf" --file lecture3.mp4`
 
