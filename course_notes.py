@@ -1440,7 +1440,7 @@ def auto_note(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--date", required=True)
+    ap.add_argument("--date", default=None, help="上課日期 YYYY-MM-DD（--stop 以外都要）")
     ap.add_argument("--profile", default=None, help="情境（預設 profiles.json 的 default_course_profile）")
     ap.add_argument("--slides", default=None)
     ap.add_argument("--transcript", action="append", default=[], help="舊版(.md-only)逐字稿路徑，可多次")
@@ -1474,6 +1474,8 @@ def main():
     args.model = args.model or (lc.load_profiles().get("translator") or {}).get("model") or lc.DEFAULT_LLM_MODEL
     if args.stop:
         return stop_jobs()
+    if not args.date:
+        ap.error("需要 --date（例如 --date 2026-12-01）")
     if args.auto:
         return auto_note(args)
 
