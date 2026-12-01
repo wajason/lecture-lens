@@ -1,0 +1,11 @@
+profiles.json
+transcripts/
+models/
+notes/
+_dl/
+__pycache__/
+*.pyc
+last_run.log
+*.local.*
+.env
+tests/_out/

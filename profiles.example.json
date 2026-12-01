@@ -1,0 +1,91 @@
+{
+  "_about": "Copy to profiles.json and edit. One block per context. Lecture profiles: slides_dir (where the weekly PDFs are), schedule (auto-select during class time; weekday Mon=0), video_playlist (optional: YouTube playlist with the recordings -> offline re-transcription), note_writer (which LLM writes the full notes; see docs/LLM_BACKENDS.md).",
+  "vault": null,
+  "default_course_profile": "lecture",
+  "translator": {
+    "provider": "ollama",
+    "model": "qwen3.5:4b"
+  },
+  "default": "general",
+  "profiles": {
+    "lecture": {
+      "label": "Course: My Lecture (Mon 09:10-12:00)",
+      "kind": "lecture",
+      "course_name": "My Course",
+      "course_short": "MyCourse",
+      "schedule": {
+        "weekday": 0,
+        "start": "09:10",
+        "end": "12:00"
+      },
+      "first_session": "2026-09-07",
+      "slides_dir": "C:/path/to/the/course/slides",
+      "video_playlist": "",
+      "notes_dir": "Courses/MyCourse",
+      "note_prefix": "MyCourse_Lecture",
+      "whisper_prompt": "A university lecture.",
+      "base_terms": [],
+      "capture_screen": true,
+      "domain_terms": [],
+      "asr_fixes": [],
+      "hotword_exclude": [],
+      "asr_hint": "",
+      "note_writer": {
+        "provider": "claude-cli",
+        "model": "sonnet",
+        "effort": "high",
+        "frame_model": "sonnet",
+        "parallel": 2,
+        "budget_usd": 3.0,
+        "max_calls": 20,
+        "auto": true
+      }
+    },
+    "launch_event": {
+      "label": "發表會 / 產品發布（Apple、NVIDIA GTC…）",
+      "kind": "launch_event",
+      "notes_dir": "Captions",
+      "whisper_prompt": "A product launch keynote.",
+      "base_terms": [],
+      "capture_screen": true
+    },
+    "news": {
+      "label": "新聞 / 國際時事 / 官方談話（Fed、總統記者會…）",
+      "kind": "news",
+      "notes_dir": "Captions",
+      "whisper_prompt": "A news briefing or official press conference.",
+      "base_terms": [
+        "Federal Reserve",
+        "FOMC",
+        "basis points",
+        "inflation",
+        "tariff"
+      ],
+      "capture_screen": false
+    },
+    "ceremony": {
+      "label": "典禮 / 慶典 / 頒獎活動",
+      "kind": "ceremony",
+      "notes_dir": "Captions",
+      "whisper_prompt": "",
+      "base_terms": [],
+      "capture_screen": false
+    },
+    "livestream": {
+      "label": "直播閒聊 / 遊戲實況（Twitch、YouTube Live）",
+      "kind": "livestream",
+      "notes_dir": "Captions",
+      "whisper_prompt": "",
+      "base_terms": [],
+      "capture_screen": false
+    },
+    "general": {
+      "label": "一般影片（自動判斷內容類型）",
+      "kind": "general",
+      "notes_dir": "Captions",
+      "whisper_prompt": "",
+      "base_terms": [],
+      "capture_screen": false
+    }
+  }
+}

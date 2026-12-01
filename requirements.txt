@@ -1,0 +1,12 @@
+numpy
+pymupdf
+opencc-python-reimplemented
+faster-whisper
+soundcard
+pillow
+opencv-python
+psutil
+scikit-learn
+yt-dlp
+# optional: Claude API backend
+# anthropic
