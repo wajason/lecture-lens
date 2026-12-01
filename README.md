@@ -16,9 +16,9 @@
 
 <br />
 
-<img src="docs/hero-en.png" alt="LectureLens Before and After Demo" width="100%" />
+<img src="docs/hero-en.png" alt="LectureLens Tk Live Captions, CLI Pipeline, and Obsidian Note Preview" width="100%" />
 
-<sub>*Field-tested across a full 13-week English-taught graduate engineering course (~3 h/week) on one 8 GB laptop GPU.*</sub>
+<sub>*Illustrative preview of the real Windows Tk live-caption window (`live_caption.py`), CLI pipeline (`lecture_video.py` / `course_notes.py`), and generated Obsidian Markdown output (synthetic slide example — no real course content shown).*</sub>
 
 </div>
 
@@ -83,9 +83,9 @@ ollama pull qwen3.5:4b                     # local model for real-time captions
 
 | Metric (8 GB Laptop GPU) | Measured Result |
 | :--- | :--- |
-| Offline transcription (`Whisper large-v3`) | **7.8× – 9.4× real-time** (2h 56m in 18.8 min) |
+| Offline transcription (`Whisper large-v3`) | **7.8× – 13.6× real-time** (2h 56m in 18.8 min = 9.4×) |
 | Visual slide alignment (`ORB + RANSAC`) | **47% – 78%** frames directly matched; unmatched inherit previous slide |
-| Output per 3h lecture | **90–128 slides** embedded · **117–263 display equations** · 140k–330k chars |
+| Output per 3h lecture | **68–128 slides** embedded · **117–263 display equations** · 140k–330k chars |
 | Cost per 3h lecture (list-price equiv.) | Opus `$6.8–7.8` · **Sonnet `$2.46` (default)** · Local Ollama **`$0`** |
 
 **Identical 10 math-heavy slides across 3 models** (full breakdown in [docs/RESULTS.md](docs/RESULTS.md)):

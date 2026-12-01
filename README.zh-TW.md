@@ -16,9 +16,9 @@
 
 <br />
 
-<img src="docs/hero-zh.png" alt="LectureLens 課堂錄影轉 Obsidian 筆記示範圖" width="100%" />
+<img src="docs/hero-zh.png" alt="LectureLens Tk 即時字幕、CLI 管線與 Obsidian 筆記輸出示意圖" width="100%" />
 
-<sub>*經完整一學期 13 週（每週約 3 小時）全英文研究所工程課程實戰驗證，全程於單張 8 GB 筆電顯卡運行。*</sub>
+<sub>*上圖為實際 Windows Tk 即時字幕視窗（`live_caption.py`）、終端機離線管線（`lecture_video.py` / `course_notes.py`）與產出之 Obsidian Markdown 筆記示意（採用合成數學投影片，不含任何真實課程隱私內容）。*</sub>
 
 </div>
 
@@ -83,9 +83,9 @@ ollama pull qwen3.5:4b                     # 即時翻譯用的本機輕量模�
 
 | 項目（8 GB 筆電顯卡） | 實測數據 |
 | :--- | :--- |
-| 離線精轉速度（`Whisper large-v3`） | **7.8×～9.4× 即時速**（2h 56m 錄影僅 18.8 分鐘） |
+| 離線精轉速度（`Whisper large-v3`） | **7.8×～13.6× 即時速**（2h 56m 錄影 18.8 分鐘 = 9.4×） |
 | 視覺投影片對齊（`ORB + RANSAC`） | 每講 **47%～78%** 畫面直接命中，其餘繼承前頁 |
-| 每講產出規模（3 小時課） | **90～128 頁全附圖** · **117～263 個獨立公式** · 14～33 萬字 |
+| 每講產出規模（3 小時課） | **68～128 頁全附圖** · **117～263 個獨立公式** · 14～33 萬字 |
 | 每講成本（定價折合） | Opus `$6.8–7.8` · **Sonnet `$2.46`（預設）** · 本機 Ollama **`$0`** |
 
 **相同 10 頁高密度數學投影片之三模型表現**（完整報告見 [docs/RESULTS.md](docs/RESULTS.md)）：
