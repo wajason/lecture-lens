@@ -82,8 +82,9 @@ def video_session_ok(d):
     total = sum(v.get("duration") or 0 for v in d.get("videos") or [])
     spoken = sum(e.get("dur") or 0 for e in ents)
     # 12/01 L13：影像下載逾時，舊版照樣寫出「0 張畫面」的 session → 只能用文字對投影片。有錄影就一定要有畫面。
-    frames_ok = not d.get("videos") or len(d.get("frames") or []) >= 20
-    return len(ents) >= 100 and (not total or spoken >= 0.25 * total) and frames_ok
+    local = bool(d.get("videos")) and all(not v.get("url") for v in d["videos"])   # 本機檔：本來就完整，短片也算
+    frames_ok = not d.get("videos") or len(d.get("frames") or []) >= (3 if local else 20)
+    return len(ents) >= (5 if local else 100) and (not total or spoken >= 0.25 * total) and frames_ok
 
 
 def load_sessions(day: date, profile_key: str, extra_md=None, source="live", lecture_no=None):
@@ -818,7 +819,8 @@ def video_coverage_lines(entries, videos, hole=300):
     out = []
     for v in videos:
         d = int(v.get("duration") or 0)
-        out.append(f"- 錄影：[{v['title']}]({v['url']})（{d // 3600}:{d % 3600 // 60:02d}:{d % 60:02d}）")
+        name = f"[{v['title']}]({v['url']})" if v.get("url") else f"{v['title']}（本機檔）"
+        out.append(f"- 錄影：{name}（{d // 3600}:{d % 3600 // 60:02d}:{d % 60:02d}）")
     for a, b in zip(entries, entries[1:]):
         if a.get("vid") == b.get("vid") and b["t"] - a["t"] >= hole:
             out.append(f"- {a['ts']} – {b['ts']} 沒有講話（{int((b['t'] - a['t']) // 60)} 分鐘，多半是下課休息）")
@@ -848,6 +850,8 @@ def pending_frame(retry_at):
 
 
 def _link(v, sec, ts):
+    if not v.get("url"):          # 本機影片：只寫時間
+        return ts
     return f"[{ts}]({v['url']}&t={int(sec)}s)"
 
 
@@ -859,7 +863,7 @@ def decorate_pages(md, ctx, chunks, videos, ink_embed):
         for p in nw.chunk_pages(ctx, c):
             extra = []
             if p.get("ink"):
-                extra.append(ink_embed(p["no"]) + "\n*（老師上課時在這頁畫的重點）*")
+                extra.append(ink_embed(p["no"]) + "\n*老師上課時在這頁畫的重點*")   # 全形括號貼著 * 不會變斜體
             tr = p["transcript"]
             if videos and tr and tr[0].get("vid") is not None and tr[0]["vid"] < len(videos):
                 v = videos[tr[0]["vid"]]

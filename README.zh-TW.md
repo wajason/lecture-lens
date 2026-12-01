@@ -7,8 +7,6 @@
 
 [**English**](README.md) · [**繁體中文**](README.zh-TW.md) · [**一學期實測數據**](docs/RESULTS.md) · [**LLM 後端**](docs/LLM_BACKENDS.md) · [**系統架構**](docs/ARCHITECTURE.md)
 
-[![GitHub Stars](https://img.shields.io/github/stars/wajason/lecture-lens?style=for-the-badge&color=8b5cf6)](https://github.com/wajason/lecture-lens/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/wajason/lecture-lens?style=for-the-badge&color=3b82f6)](https://github.com/wajason/lecture-lens/network/members)
 [![Tests](https://img.shields.io/github/actions/workflow/status/wajason/lecture-lens/ci.yml?style=for-the-badge&label=CI)](https://github.com/wajason/lecture-lens/actions)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](requirements.txt)
 [![Local GPU](https://img.shields.io/badge/Local%20GPU-8GB%20VRAM-10b981?style=for-the-badge)](docs/RESULTS.md)
@@ -16,9 +14,9 @@
 
 <br />
 
-<img src="docs/hero-zh.png" alt="LectureLens Tk 即時字幕、CLI 管線與 Obsidian 筆記輸出示意圖" width="100%" />
+<img src="docs/demo-real.png" alt="真實輸出：終端機紀錄與產生的筆記（一頁）" width="100%" />
 
-<sub>*上圖為實際 Windows Tk 即時字幕視窗（`live_caption.py`）、終端機離線管線（`lecture_video.py` / `course_notes.py`）與產出之 Obsidian Markdown 筆記示意（採用合成數學投影片，不含任何真實課程隱私內容）。*</sub>
+<sub>真實、未修改的輸出，跑在一堂合成的示範課上（投影片與語音旁白由 <a href="demo/make_demo_lecture.py">demo/make_demo_lecture.py</a> 產生，所以不會露出任何真實課程）。左：兩個指令的終端機輸出；右：產生的筆記第 7 頁，用 KaTeX 渲染（<a href="demo/render_screenshot.py">demo/render_screenshot.py</a>）。Claude Sonnet，2 次呼叫、$0.23、2.1 分鐘。</sub>
 
 </div>
 
@@ -42,12 +40,12 @@
 
 ```mermaid
 flowchart LR
-    A["🎥 課堂錄影 ＋ 📄 投影片 PDF"] --> B["⚡ Whisper large-v3\n(中英夾雜自動偵測)"]
-    A --> C["👁️ ORB + RANSAC\n投影片與紅筆批註偵測"]
-    B --> D["🤖 任選 Vision LLM\n(Claude / GPT / Gemini / Ollama)"]
+    A["🎥 課堂錄影 ＋ 📄 投影片 PDF"] --> B["⚡ Whisper large-v3<br/>(中英夾雜自動偵測)"]
+    A --> C["👁️ ORB + RANSAC<br/>投影片與紅筆批註偵測"]
+    B --> D["🤖 任選 Vision LLM<br/>(Claude / GPT / Gemini / Ollama)"]
     C --> D
-    D --> E["✅ 合約自動檢查\n(無漏頁 · LaTeX · 繁中)"]
-    E --> F["📓 逐頁對齊\nObsidian 筆記"]
+    D --> E["✅ 合約自動檢查<br/>(無漏頁 · LaTeX · 繁中)"]
+    E --> F["📓 逐頁對齊<br/>Obsidian 筆記"]
 ```
 
 ---
@@ -70,13 +68,23 @@ ollama pull qwen3.5:4b                     # 即時翻譯用的本機輕量模�
   python lecture_video.py --date 2026-12-01 --slides "Lecture 3.pdf" --url https://youtube.com/watch?v=...
   python course_notes.py  --date 2026-12-01 --slides "Lecture 3.pdf" --auto
   ```
-  <sub>預設使用 `claude-cli`（直接吃 Claude Pro/Max 訂閱額度免 API 帳單），亦支援 `--provider gemini`、`--provider chatgpt` 或 `--provider ollama`（\$0 全離線）。將 `faster-whisper-large-v3` 與 `large-v3-turbo` 放進 `models/`（未放會自動降級 `small`）。</sub>
+  <sub>預設使用 `claude-cli`（直接吃 Claude Pro/Max 訂閱額度免 API 帳單），亦支援 `--provider ollama`、`--provider gemini`／`chatgpt`（後兩者與本機實測過的 OpenAI 相容路徑同一套程式，但尚未實際打過它們的伺服器，見 [LLM 後端](docs/LLM_BACKENDS.md)）（\$0 全離線）。將 `faster-whisper-large-v3` 與 `large-v3-turbo` 放進 `models/`（未放會自動降級 `small`）。</sub>
+
+**用自己錄的影片**（不是 YouTube）：`python lecture_video.py --date 2026-12-01 --slides "Lecture 3.pdf" --file lecture3.mp4`
+
+**自己重現上面那張截圖**（Windows；先產生合成示範課，再用真實流程跑）：
+
+```bash
+python demo/make_demo_lecture.py
+python lecture_video.py --date 2026-12-01 --slides "demo/out/Lecture 3 - Gradient Descent.pdf" --file demo/out/demo_lecture.mp4
+python course_notes.py  --date 2026-12-01 --slides "demo/out/Lecture 3 - Gradient Descent.pdf" --auto
+```
 
 ---
 
 ## 📊 一學期 13 週實戰數據
 
-> **9.4 倍即時速**（2 小時 56 分課 18.8 分精轉完） · **\$2.46／堂**（Claude Sonnet，Ollama **\$0**） · 真實課堂 431／477 句重放 **0 殘留錯字** · 字幕斷句截斷率 **17% → 1.4%**。
+> **9.4 倍即時速**（2 小時 56 分課 18.8 分精轉完） · **\$2.46／堂**（Claude Sonnet，Ollama **\$0**） · 兩堂真實課堂重放，清理＋該課錯字表後 **已知錯字 0 殘留** · 字幕斷句截斷率 **17% → 1.4%**。
 
 <details>
 <summary><b>📈 展開完整實測數據與三模型比較（Opus / Sonnet / Haiku）</b></summary>

@@ -7,8 +7,6 @@
 
 [**English**](README.md) · [**繁體中文**](README.zh-TW.md) · [**Field Results**](docs/RESULTS.md) · [**LLM Backends**](docs/LLM_BACKENDS.md) · [**Architecture**](docs/ARCHITECTURE.md)
 
-[![GitHub Stars](https://img.shields.io/github/stars/wajason/lecture-lens?style=for-the-badge&color=8b5cf6)](https://github.com/wajason/lecture-lens/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/wajason/lecture-lens?style=for-the-badge&color=3b82f6)](https://github.com/wajason/lecture-lens/network/members)
 [![Tests](https://img.shields.io/github/actions/workflow/status/wajason/lecture-lens/ci.yml?style=for-the-badge&label=CI)](https://github.com/wajason/lecture-lens/actions)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](requirements.txt)
 [![Local GPU](https://img.shields.io/badge/Local%20GPU-8GB%20VRAM-10b981?style=for-the-badge)](docs/RESULTS.md)
@@ -16,9 +14,9 @@
 
 <br />
 
-<img src="docs/hero-en.png" alt="LectureLens Tk Live Captions, CLI Pipeline, and Obsidian Note Preview" width="100%" />
+<img src="docs/demo-real.png" alt="Real output: console log and the generated note for one slide" width="100%" />
 
-<sub>*Illustrative preview of the real Windows Tk live-caption window (`live_caption.py`), CLI pipeline (`lecture_video.py` / `course_notes.py`), and generated Obsidian Markdown output (synthetic slide example — no real course content shown).*</sub>
+<sub>Real, unedited output on a synthetic demo lecture (slides + TTS narration made by <a href="demo/make_demo_lecture.py">demo/make_demo_lecture.py</a>, so no real course is shown). Left: console output of the two commands. Right: page 7 of the generated note, rendered with KaTeX (<a href="demo/render_screenshot.py">demo/render_screenshot.py</a>). The notes are written in Traditional Chinese, the tool's target language. Claude Sonnet, 2 calls, $0.23, 2.1 min.</sub>
 
 </div>
 
@@ -42,12 +40,12 @@ Most lecture tools dump a transcript into an LLM and lose the skeleton of the cl
 
 ```mermaid
 flowchart LR
-    A["🎥 Lecture Video + 📄 Slide PDF"] --> B["⚡ Whisper large-v3\n(EN/ZH Code-Switch)"]
-    A --> C["👁️ ORB + RANSAC\nSlide & Red-Ink Matcher"]
-    B --> D["🤖 Any Vision LLM\n(Claude / GPT / Gemini / Ollama)"]
+    A["🎥 Lecture Video + 📄 Slide PDF"] --> B["⚡ Whisper large-v3<br/>(EN/ZH Code-Switch)"]
+    A --> C["👁️ ORB + RANSAC<br/>Slide & Red-Ink Matcher"]
+    B --> D["🤖 Any Vision LLM<br/>(Claude / GPT / Gemini / Ollama)"]
     C --> D
-    D --> E["✅ Contract Verifier\n(Missing Slides · LaTeX · TW-ZH)"]
-    E --> F["📓 Slide-by-Slide\nObsidian Notes"]
+    D --> E["✅ Contract Verifier<br/>(Missing Slides · LaTeX · TW-ZH)"]
+    E --> F["📓 Slide-by-Slide<br/>Obsidian Notes"]
 ```
 
 ---
@@ -70,13 +68,23 @@ ollama pull qwen3.5:4b                     # local model for real-time captions
   python lecture_video.py --date 2026-12-01 --slides "Lecture 3.pdf" --url https://youtube.com/watch?v=...
   python course_notes.py  --date 2026-12-01 --slides "Lecture 3.pdf" --auto
   ```
-  <sub>Works with `claude-cli` (default, uses Claude subscription with no API bill), `--provider gemini`, `--provider chatgpt`, or `--provider ollama` ($0 fully offline). Place `faster-whisper-large-v3` & `large-v3-turbo` in `models/` (falls back to `small` automatically).</sub>
+  <sub>Works with `claude-cli` (default, uses Claude subscription with no API bill), `--provider ollama` ($0 fully offline), or `--provider gemini` / `chatgpt` (same OpenAI-compatible code path, verified locally; not yet run against those hosted servers, see [LLM Backends](docs/LLM_BACKENDS.md)). Place `faster-whisper-large-v3` & `large-v3-turbo` in `models/` (falls back to `small` automatically).</sub>
+
+**Your own recording** instead of YouTube: `python lecture_video.py --date 2026-12-01 --slides "Lecture 3.pdf" --file lecture3.mp4`
+
+**Reproduce the screenshot above** (Windows; builds the synthetic lecture, then runs the real pipeline on it):
+
+```bash
+python demo/make_demo_lecture.py
+python lecture_video.py --date 2026-12-01 --slides "demo/out/Lecture 3 - Gradient Descent.pdf" --file demo/out/demo_lecture.mp4
+python course_notes.py  --date 2026-12-01 --slides "demo/out/Lecture 3 - Gradient Descent.pdf" --auto
+```
 
 ---
 
 ## 📊 13-Week Field Benchmarks & Details
 
-> **9.4× real-time** Whisper speed (2h 56m lecture in 18.8 min) · **$2.46 / 3h lecture** on Claude Sonnet (**$0** on Ollama) · **0** known ASR errors left on 431- & 477-sentence replays · **17% → 1.4%** mid-sentence caption truncation.
+> **9.4× real-time** Whisper speed (2h 56m lecture in 18.8 min) · **$2.46 / 3h lecture** on Claude Sonnet (**$0** on Ollama) · **0** recurring ASR errors left after clean-up + the course's fix list (2 real-lecture replays) · **17% → 1.4%** mid-sentence caption truncation.
 
 <details>
 <summary><b>📈 Full 1-Semester Benchmarks & Model Comparison (Opus vs Sonnet vs Haiku)</b></summary>

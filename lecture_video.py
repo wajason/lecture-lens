@@ -70,7 +70,9 @@ def _drop_cache(vid):
 
 
 def check_ready(v, path, kind):
-    """下載到的檔案大小跟片長對不上 → 刪掉快取、丟 VideoNotReady（下次重抓）。"""
+    """下載到的檔案大小跟片長對不上 → 刪掉快取、丟 VideoNotReady（下次重抓）。本機檔不檢查。"""
+    if v.get("path"):
+        return
     dur = v.get("duration") or 0
     if dur < MIN_VIDEO_SEC:
         _drop_cache(v["id"])
@@ -125,7 +127,9 @@ def video_id(url):
 
 
 def fetch(v, kind, say=print):
-    """下載音訊（opus/m4a）或影像（720p，不含聲音）到快取；已經有就直接用。"""
+    """下載音訊（opus/m4a）或影像（720p，不含聲音）到快取；已經有就直接用。本機檔直接用原檔。"""
+    if v.get("path"):
+        return Path(v["path"])
     CACHE.mkdir(parents=True, exist_ok=True)
     hit = [p for p in sorted(CACHE.glob(f"{v['id']}.{kind}.*")) if p.suffix not in (".part", ".log", ".ytdl", ".json")]
     if hit:
@@ -244,7 +248,8 @@ def transcribe_audio(path, hotwords, prompt, zh_prompt, say=print, cache=None, r
     zh = sum(1 for x in items if x["lang"] == "zh")
     say(f"[辨識] 完成：{len(items)} 段（中文 {zh} 段），{time.time() - t0:.0f} 秒")
     if cache:
-        cache.write_text(json.dumps({"model": name, "hotwords": hotwords, "items": items}, ensure_ascii=False), encoding="utf-8")
+        cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps({"model": name, "hotwords": hotwords, "items": items}, ensure_ascii=False), encoding="utf-8")
     return items, name
 
 
@@ -344,11 +349,26 @@ def session_path(day, lecture_no):
     return lc.OUT_DIR / f"影片_{day.strftime('%Y%m%d')}_Lecture{lecture_no}.md"
 
 
-def build(day, lecture_no, profile_key=None, urls=None, slides_pdf=None, say=print, force=False):
+def local_video(path, k=1, n=1):
+    """本機影片檔（自己錄的、或下載好的）→ 跟 YouTube 影片同樣的 dict；url 是 None（筆記裡只寫時間、不做連結）。"""
+    import hashlib
+
+    import av
+    p = Path(path).resolve()
+    with av.open(str(p)) as c:
+        dur = float(c.duration / 1e6) if c.duration else None
+    vid = "local-" + hashlib.sha1(f"{p}|{p.stat().st_size}".encode()).hexdigest()[:10]
+    return {"id": vid, "title": p.stem if n == 1 else f"Part {k}", "duration": dur, "part": k if n > 1 else 0,
+            "url": None, "path": str(p)}
+
+
+def build(day, lecture_no, profile_key=None, urls=None, slides_pdf=None, say=print, force=False, files=None):
     """下載＋精轉＋抽畫面 → 寫 session（.json/.md）。回傳 .json 路徑；找不到錄影回 None。"""
     profile_key = profile_key or lc.default_course_profile()
     profile = lc.load_profiles()["profiles"][profile_key]
-    if urls:
+    if files:
+        vids = [local_video(f, k, len(files)) for k, f in enumerate(files, 1)]
+    elif urls:
         vids = [{"id": video_id(u), "title": f"Part {k}", "duration": None, "part": k if len(urls) > 1 else 0, "url": u}
                 for k, u in enumerate(urls, 1)]
     elif profile.get("video_playlist"):
@@ -369,12 +389,12 @@ def build(day, lecture_no, profile_key=None, urls=None, slides_pdf=None, say=pri
     multi = len(vids) > 1
     for k, v in enumerate(vids):
         part = (v["part"] or k + 1) if multi else None
-        if not v.get("duration"):       # --url 直接給網址的：問一次片長
+        if not v.get("duration") and not v.get("path"):       # --url 直接給網址的：問一次片長
             try:
                 v["duration"] = float(ytdlp("--print", "%(duration)s", "--skip-download", v["url"], timeout=300).split()[0])
             except (RuntimeError, ValueError, IndexError):
                 pass
-        if (v.get("duration") or 0) < MIN_VIDEO_SEC:
+        if not v.get("path") and (v.get("duration") or 0) < MIN_VIDEO_SEC:
             raise VideoNotReady(f"{v['title']} 片長 {(v.get('duration') or 0) / 60:.0f} 分鐘，YouTube 可能還在處理")
         audio = fetch(v, "audio", say)
         check_ready(v, audio, "audio")
@@ -385,7 +405,8 @@ def build(day, lecture_no, profile_key=None, urls=None, slides_pdf=None, say=pri
         for x in assemble(items):
             e = {"t": round(base + x["start"], 2), "ts": fmt_vt(x["start"], part), "en": x["text"], "zh": None,
                  "vid": k, "vt": int(x["start"]), "dur": round(x["end"] - x["start"], 1)}
-            if x["lang"] == "zh":
+            # 視窗判成英文、但這一句其實是中文（老師在英文段落中間插一句中文）：看漢字比例
+            if x["lang"] == "zh" or asr.cjk_ratio(x["text"]) >= asr.ZH_MIN_CJK_RATIO:
                 e.update(lang="zh", zh=x["text"])
             entries.append(e)
         try:
@@ -398,7 +419,7 @@ def build(day, lecture_no, profile_key=None, urls=None, slides_pdf=None, say=pri
             raise                       # 下載失敗：交給呼叫端晚點重試（已轉好的語音有快取）
         except Exception as ex:         # 抽畫面本身出錯：沒有畫面也能寫筆記（改用逐字稿文字對投影片）
             say(f"[畫面] 失敗，這段只用逐字稿：{type(ex).__name__}: {str(ex)[:200]}")
-        videos.append({"id": v["id"], "title": v["title"], "url": v["url"], "part": part, "duration": dur,
+        videos.append({"id": v["id"], "title": v["title"], "url": v["url"], "part": part, "duration": dur, "path": v.get("path"),
                        "offset": offset})
         offset += dur + PARTS_GAP
     meta = {"version": 5, "source": "video", "profile": profile_key, "profile_label": profile["label"],
@@ -408,7 +429,7 @@ def build(day, lecture_no, profile_key=None, urls=None, slides_pdf=None, say=pri
     zh = sum(1 for e in entries if e.get("lang") == "zh")
     summary = (f"> [!info] 課程錄影離線精轉（{model_name}）：{len(entries)} 句（老師講中文 {zh} 句，保留原話）、"
                f"錄影畫面 {len(frames)} 張。時間是錄影裡的位置。\n> " +
-               "｜".join(f"[{v['title']}]({v['url']})" for v in videos))
+               "｜".join(f"[{v['title']}]({v['url']})" if v.get("url") else f"{v['title']}（本機檔）" for v in videos))
     lc.write_session_files(md_path, meta, entries, frames, [], zh_enabled=False, summary=summary)
     say(f"[完成] {md_path.with_suffix('.json')}｜{len(entries)} 句（中文 {zh}）｜畫面 {len(frames)} 張")
     return md_path.with_suffix(".json")
@@ -420,6 +441,7 @@ def main():
     ap.add_argument("--lecture", type=int, default=None, help="第幾講（預設用日期推算）")
     ap.add_argument("--profile", default=None)
     ap.add_argument("--url", action="append", default=[], help="直接指定錄影網址（可多次，依 Part 順序）")
+    ap.add_argument("--file", action="append", default=[], help="本機影片檔（可多次，依 Part 順序）")
     ap.add_argument("--slides", default=None)
     ap.add_argument("--list", action="store_true", help="只列出播放清單裡找到的影片")
     ap.add_argument("--force", action="store_true", help="不用快取，重新辨識與抽畫面")
@@ -434,7 +456,8 @@ def main():
             print(f"{v['title']}｜{v['url']}｜{(v['duration'] or 0) / 60:.0f} 分鐘")
         return
     try:
-        build(day, n, args.profile, urls=args.url or None, slides_pdf=args.slides, force=args.force)
+        build(day, n, args.profile, urls=args.url or None, slides_pdf=args.slides, force=args.force,
+              files=args.file or None)
     except VideoNotReady as e:
         sys.exit(f"[錄影] 還不能用：{e}")
 
